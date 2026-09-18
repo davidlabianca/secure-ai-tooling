@@ -3258,20 +3258,21 @@ class TestLiveCorpusInventory:
     FULLY MIGRATED (zero legacy values remaining).
 
     The TOTAL line reports blocks/values across BOTH legacy and pinned classes,
-    so it stays `94 blocks / 142 values` after migration; those numbers are a
-    corpus-scale sanity check, not a migration-progress signal. The real
-    regression guard is per-framework `legacy=0`: if anyone reintroduces an
-    unpinned/off-pattern value, its framework's `legacy=` count goes positive and
-    test_live_corpus_fully_migrated_no_legacy fails.
+    so it tracks corpus size, not migration progress — it moves whenever the
+    corpus grows and is re-pinned at each retune. See
+    test_live_corpus_report_contains_total_block_count and
+    test_live_corpus_report_contains_total_value_count for the current pinned
+    figures and their derivation. The real regression guard is per-framework
+    `legacy=0`: if anyone reintroduces an unpinned/off-pattern value, its
+    framework's `legacy=` count goes positive and
+    test_live_corpus_fully_migrated_no_legacy fails — that is the test that
+    actually detects drift; the TOTAL-line tests below are a corpus-scale
+    sanity check on top of it.
 
-    Breakdown (verified in-worktree):
-      risks:      64 blocks /  99 values
-      controls:   24 blocks /  37 values
-      personas:    6 blocks /   6 values
-      components:  0 blocks /   0 values
-
-    ADR-027 D4 / #343 plan §1. The tests search for numbers in the report output
-    rather than matching exact whitespace, so the report format may evolve.
+    ADR-027 D4 / #343 plan §1. The tests anchor on the CLI's documented
+    `TOTAL: <N> blocks / <M> values` output contract (see
+    scripts/framework_mapping_maintainer.py's _run_report_legacy), not a bare
+    substring, so a coincidental subtotal match cannot produce a false pass.
     """
 
     def test_live_corpus_report_exits_zero(self):
@@ -3293,11 +3294,11 @@ class TestLiveCorpusInventory:
 
     def test_live_corpus_report_contains_total_block_count(self):
         """
-        The report output contains the total framework-sub-block count: 150.
+        The report output contains the total framework-sub-block count: 156.
 
         Given: the 4 live consumer YAMLs
         When:  migrate --report-legacy is run
-        Then:  the string '150' appears in the report output
+        Then:  the 'TOTAL:' line reports 156 blocks
 
         Corpus-scale sanity check — the TOTAL counts legacy + pinned, so it
         tracks corpus size, not migration progress, and moves whenever the
@@ -3310,6 +3311,16 @@ class TestLiveCorpusInventory:
         the block count doesn't move. The decomposition's controls and risks
         then raised it from 94 to 150. The migration-completeness guard is
         test_live_corpus_fully_migrated_no_legacy.
+        The jo5iah #524-#527 Layer 4 additions moved it again, 150 → 156. Four
+        entries are net-new in this diff (controlMemoryReferentRevalidation: 1
+        block/1 value; controlGenerativeModelAlignment: 3 blocks/5 values;
+        riskAgentMemoryPoisoning: 2 blocks/2 values; riskErroneousAgentAction:
+        0 blocks/0 values), contributing +6 blocks. The gain is smaller than
+        four new entries suggests because riskErroneousAgentAction deliberately
+        carries no mappings block at all — no registered framework is
+        risk-applicable to a non-adversarial threat source, so the entry
+        carries a classical externalReferences anchor instead, and the plan's
+        non-empty-mappings criterion was waived for it on the record.
         """
         args = ["migrate", "--report-legacy"]
         for f in _CONTENT_FILES:
@@ -3318,17 +3329,17 @@ class TestLiveCorpusInventory:
         result = _run(*args)
         assert result.returncode == 0
         combined_output = result.stdout + result.stderr
-        assert "150" in combined_output, (
-            f"Expected '150' (total block count) in report output; got:\n{combined_output}"
+        assert "TOTAL: 156 blocks / 227 values" in combined_output, (
+            f"Expected 'TOTAL: 156 blocks / 227 values' line in report output; got:\n{combined_output}"
         )
 
     def test_live_corpus_report_contains_total_value_count(self):
         """
-        The report output contains the total value count: 219.
+        The report output contains the total value count: 227.
 
         Given: the 4 live consumer YAMLs
         When:  migrate --report-legacy is run
-        Then:  the string '219' appears in the report output
+        Then:  the 'TOTAL:' line reports 227 values
 
         Corpus-scale sanity check (legacy + pinned), tracks corpus size. Moved
         from 146 to 144 for the two-mapping MITRE ATLAS removal described in
@@ -3344,6 +3355,16 @@ class TestLiveCorpusInventory:
         The swap is value-count-neutral; the two removals are the -2. The
         decomposition's controls and risks then raised it from 142 to 219. See
         test_live_corpus_fully_migrated_no_legacy for the completeness guard.
+        The jo5iah #524-#527 Layer 4 additions moved it again, 219 → 227. Four
+        entries are net-new in this diff (controlMemoryReferentRevalidation: 1
+        block/1 value; controlGenerativeModelAlignment: 3 blocks/5 values;
+        riskAgentMemoryPoisoning: 2 blocks/2 values; riskErroneousAgentAction:
+        0 blocks/0 values), contributing +8 values. The gain is smaller than
+        four new entries suggests because riskErroneousAgentAction deliberately
+        carries no mappings block at all — no registered framework is
+        risk-applicable to a non-adversarial threat source, so the entry
+        carries a classical externalReferences anchor instead, and the plan's
+        non-empty-mappings criterion was waived for it on the record.
         """
         args = ["migrate", "--report-legacy"]
         for f in _CONTENT_FILES:
@@ -3352,8 +3373,8 @@ class TestLiveCorpusInventory:
         result = _run(*args)
         assert result.returncode == 0
         combined_output = result.stdout + result.stderr
-        assert "219" in combined_output, (
-            f"Expected '219' (total value count) in report output; got:\n{combined_output}"
+        assert "TOTAL: 156 blocks / 227 values" in combined_output, (
+            f"Expected 'TOTAL: 156 blocks / 227 values' line in report output; got:\n{combined_output}"
         )
 
     def test_live_corpus_fully_migrated_no_legacy(self):
@@ -3368,7 +3389,7 @@ class TestLiveCorpusInventory:
         #343: the load-bearing regression guard. A newly-introduced unpinned /
         off-pattern / out-of-enum value classifies as legacy, so its framework's
         `legacy=` count goes positive and this test fails — catching corpus drift
-        away from the pinned form that the substring count checks cannot.
+        away from the pinned form that the TOTAL-line checks cannot.
         """
         args = ["migrate", "--report-legacy"]
         for f in _CONTENT_FILES:
@@ -3444,7 +3465,8 @@ class TestLiveCorpusInventory:
 # - CLI migrate: happy path, idempotency, dry-run, comment preservation,
 #                sibling preservation, fail-loud on unmappable value
 # - CLI migrate --report-legacy: exits 0, no-write, non-empty inventory
-# - Live corpus inventory: 94 blocks / 142 values count pins (tracks corpus size)
+# - Live corpus inventory: TOTAL blocks/values count pins, re-pinned at each
+#   corpus retune (current figures: TestLiveCorpusInventory, #343 plan §1)
 #
 # Spec ambiguity noted: the `update` verb's resolution logic is not fully
 # specified in ADR-027 D4a. The tests implement and test the "re-pin by
