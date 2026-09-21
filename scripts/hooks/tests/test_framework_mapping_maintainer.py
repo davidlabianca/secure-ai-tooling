@@ -3294,11 +3294,11 @@ class TestLiveCorpusInventory:
 
     def test_live_corpus_report_contains_total_block_count(self):
         """
-        The report output contains the total framework-sub-block count: 156.
+        The report output contains the total framework-sub-block count: 158.
 
         Given: the 4 live consumer YAMLs
         When:  migrate --report-legacy is run
-        Then:  the 'TOTAL:' line reports 156 blocks
+        Then:  the 'TOTAL:' line reports 158 blocks
 
         Corpus-scale sanity check — the TOTAL counts legacy + pinned, so it
         tracks corpus size, not migration progress, and moves whenever the
@@ -3311,7 +3311,7 @@ class TestLiveCorpusInventory:
         the block count doesn't move. The decomposition's controls and risks
         then raised it from 94 to 150. The migration-completeness guard is
         test_live_corpus_fully_migrated_no_legacy.
-        The jo5iah #524-#527 Layer 4 additions moved it again, 150 → 156. Four
+        ADR-034 D1's preceding landing group moved it again, 150 → 156 (#524, #527). Four
         entries are net-new in this diff (controlMemoryReferentRevalidation: 1
         block/1 value; controlGenerativeModelAlignment: 3 blocks/5 values;
         riskAgentMemoryPoisoning: 2 blocks/2 values; riskErroneousAgentAction:
@@ -3320,7 +3320,12 @@ class TestLiveCorpusInventory:
         carries no mappings block at all — no registered framework is
         risk-applicable to a non-adversarial threat source, so the entry
         carries a classical externalReferences anchor instead, and the plan's
-        non-empty-mappings criterion was waived for it on the record.
+        non-empty-mappings criterion was waived for it on the record. ADR-034 D1's
+        next landing group moved it again, 156 → 158 (#525, #526): two net-new
+        risks, riskDeceptiveAgentReporting
+        (1 mappings block, one stride value: Repudiation) and
+        riskCrossAgentReputationPoisoning (1 mappings block, three stride values:
+        Tampering, DenialOfService, ElevationOfPrivilege), contributing +2 blocks.
         """
         args = ["migrate", "--report-legacy"]
         for f in _CONTENT_FILES:
@@ -3329,17 +3334,17 @@ class TestLiveCorpusInventory:
         result = _run(*args)
         assert result.returncode == 0
         combined_output = result.stdout + result.stderr
-        assert "TOTAL: 156 blocks / 227 values" in combined_output, (
-            f"Expected 'TOTAL: 156 blocks / 227 values' line in report output; got:\n{combined_output}"
+        assert "TOTAL: 158 blocks / 231 values" in combined_output, (
+            f"Expected 'TOTAL: 158 blocks / 231 values' line in report output; got:\n{combined_output}"
         )
 
     def test_live_corpus_report_contains_total_value_count(self):
         """
-        The report output contains the total value count: 227.
+        The report output contains the total value count: 231.
 
         Given: the 4 live consumer YAMLs
         When:  migrate --report-legacy is run
-        Then:  the 'TOTAL:' line reports 227 values
+        Then:  the 'TOTAL:' line reports 231 values
 
         Corpus-scale sanity check (legacy + pinned), tracks corpus size. Moved
         from 146 to 144 for the two-mapping MITRE ATLAS removal described in
@@ -3355,7 +3360,7 @@ class TestLiveCorpusInventory:
         The swap is value-count-neutral; the two removals are the -2. The
         decomposition's controls and risks then raised it from 142 to 219. See
         test_live_corpus_fully_migrated_no_legacy for the completeness guard.
-        The jo5iah #524-#527 Layer 4 additions moved it again, 219 → 227. Four
+        ADR-034 D1's preceding landing group moved it again, 219 → 227 (#524, #527). Four
         entries are net-new in this diff (controlMemoryReferentRevalidation: 1
         block/1 value; controlGenerativeModelAlignment: 3 blocks/5 values;
         riskAgentMemoryPoisoning: 2 blocks/2 values; riskErroneousAgentAction:
@@ -3364,7 +3369,11 @@ class TestLiveCorpusInventory:
         carries no mappings block at all — no registered framework is
         risk-applicable to a non-adversarial threat source, so the entry
         carries a classical externalReferences anchor instead, and the plan's
-        non-empty-mappings criterion was waived for it on the record.
+        non-empty-mappings criterion was waived for it on the record. ADR-034 D1's next landing
+        group moved it again, 227 → 231 (#525, #526): two net-new risks, riskDeceptiveAgentReporting
+        (one stride value: Repudiation) and riskCrossAgentReputationPoisoning
+        (three stride values: Tampering, DenialOfService, ElevationOfPrivilege),
+        contributing +4 values.
         """
         args = ["migrate", "--report-legacy"]
         for f in _CONTENT_FILES:
@@ -3373,8 +3382,8 @@ class TestLiveCorpusInventory:
         result = _run(*args)
         assert result.returncode == 0
         combined_output = result.stdout + result.stderr
-        assert "TOTAL: 156 blocks / 227 values" in combined_output, (
-            f"Expected 'TOTAL: 156 blocks / 227 values' line in report output; got:\n{combined_output}"
+        assert "TOTAL: 158 blocks / 231 values" in combined_output, (
+            f"Expected 'TOTAL: 158 blocks / 231 values' line in report output; got:\n{combined_output}"
         )
 
     def test_live_corpus_fully_migrated_no_legacy(self):
