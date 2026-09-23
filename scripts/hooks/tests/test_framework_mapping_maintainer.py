@@ -3294,11 +3294,11 @@ class TestLiveCorpusInventory:
 
     def test_live_corpus_report_contains_total_block_count(self):
         """
-        The report output contains the total framework-sub-block count: 158.
+        The report output contains the total framework-sub-block count: 164.
 
         Given: the 4 live consumer YAMLs
         When:  migrate --report-legacy is run
-        Then:  the 'TOTAL:' line reports 158 blocks
+        Then:  the 'TOTAL:' line reports 164 blocks
 
         Corpus-scale sanity check — the TOTAL counts legacy + pinned, so it
         tracks corpus size, not migration progress, and moves whenever the
@@ -3326,6 +3326,13 @@ class TestLiveCorpusInventory:
         (1 mappings block, one stride value: Repudiation) and
         riskCrossAgentReputationPoisoning (1 mappings block, three stride values:
         Tampering, DenialOfService, ElevationOfPrivilege), contributing +2 blocks.
+        ADR-034 D1's modifications layer moved it again, 158 → 164:
+        riskImplicitCrossBoundaryTrust gains a mitre-atlas block (#526), and
+        riskRetrievalVectorStorePoisoning and riskPromptResponseCachePoisoning gain
+        their first mappings (3 blocks each) in a backfill with no issue of its
+        own, contributing +7 blocks; controlMemoryReferentRevalidation drops its
+        only mapping (MEASURE-2.7, whose text covers security evaluation, not a
+        read-time check), -1 block.
         """
         args = ["migrate", "--report-legacy"]
         for f in _CONTENT_FILES:
@@ -3334,17 +3341,17 @@ class TestLiveCorpusInventory:
         result = _run(*args)
         assert result.returncode == 0
         combined_output = result.stdout + result.stderr
-        assert "TOTAL: 158 blocks / 231 values" in combined_output, (
-            f"Expected 'TOTAL: 158 blocks / 231 values' line in report output; got:\n{combined_output}"
+        assert "TOTAL: 164 blocks / 238 values" in combined_output, (
+            f"Expected 'TOTAL: 164 blocks / 238 values' line in report output; got:\n{combined_output}"
         )
 
     def test_live_corpus_report_contains_total_value_count(self):
         """
-        The report output contains the total value count: 231.
+        The report output contains the total value count: 238.
 
         Given: the 4 live consumer YAMLs
         When:  migrate --report-legacy is run
-        Then:  the 'TOTAL:' line reports 231 values
+        Then:  the 'TOTAL:' line reports 238 values
 
         Corpus-scale sanity check (legacy + pinned), tracks corpus size. Moved
         from 146 to 144 for the two-mapping MITRE ATLAS removal described in
@@ -3373,7 +3380,12 @@ class TestLiveCorpusInventory:
         group moved it again, 227 → 231 (#525, #526): two net-new risks, riskDeceptiveAgentReporting
         (one stride value: Repudiation) and riskCrossAgentReputationPoisoning
         (three stride values: Tampering, DenialOfService, ElevationOfPrivilege),
-        contributing +4 values.
+        contributing +4 values. ADR-034 D1's modifications layer moved it again,
+        231 → 238: riskImplicitCrossBoundaryTrust gains 1 (AML.T0053, #526), and a
+        backfill with no issue of its own gives riskRetrievalVectorStorePoisoning 3
+        and riskPromptResponseCachePoisoning 5, contributing +9 values;
+        controlMemoryReferentRevalidation drops MEASURE-2.7 and
+        controlGenerativeModelAlignment drops Article 15(1), -2 values.
         """
         args = ["migrate", "--report-legacy"]
         for f in _CONTENT_FILES:
@@ -3382,8 +3394,8 @@ class TestLiveCorpusInventory:
         result = _run(*args)
         assert result.returncode == 0
         combined_output = result.stdout + result.stderr
-        assert "TOTAL: 158 blocks / 231 values" in combined_output, (
-            f"Expected 'TOTAL: 158 blocks / 231 values' line in report output; got:\n{combined_output}"
+        assert "TOTAL: 164 blocks / 238 values" in combined_output, (
+            f"Expected 'TOTAL: 164 blocks / 238 values' line in report output; got:\n{combined_output}"
         )
 
     def test_live_corpus_fully_migrated_no_legacy(self):
